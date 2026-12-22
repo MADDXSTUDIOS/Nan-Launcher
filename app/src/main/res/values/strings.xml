@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="power_service_description">Lets the big Turn off button on The Nan Launcher open the tablet power menu. It does not read the screen or collect anything.</string>
+</resources>
