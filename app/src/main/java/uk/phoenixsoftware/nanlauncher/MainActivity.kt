@@ -35,55 +35,58 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(48, 32, 48, 32)
+            setPadding(32, 16, 32, 16)
             setBackgroundColor(Color.parseColor("#F4F5F7"))
         }
 
         root.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
-            textSize = 44f
+            textSize = 36f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#15171C"))
         })
         root.addView(TextView(this).apply {
             text = "Tap what you want to watch.\nPress Home to come back here."
-            textSize = 22f
+            textSize = 18f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#3B4252"))
-            setPadding(0, 8, 0, 32)
+            setPadding(0, 4, 0, 16)
         })
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
         }
         for (t in targets) {
             row.addView(Button(this).apply {
                 text = t.label
-                textSize = 40f
+                textSize = 34f
                 typeface = Typeface.DEFAULT_BOLD
                 isAllCaps = false
                 setTextColor(t.textColour)
                 setBackgroundColor(t.colour)
                 setOnClickListener { launch(t) }
-                layoutParams = LinearLayout.LayoutParams(0, 420, 1f).apply {
-                    setMargins(24, 0, 24, 0)
-                }
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f
+                ).apply { setMargins(16, 0, 16, 0) }
             })
         }
         root.addView(row)
 
         root.addView(Button(this).apply {
             text = "\u23FB  Turn off"
-            textSize = 32f
+            textSize = 26f
             typeface = Typeface.DEFAULT_BOLD
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#C62828"))
             setOnClickListener { turnOff() }
-            layoutParams = LinearLayout.LayoutParams(560, 150).apply {
+            layoutParams = LinearLayout.LayoutParams(480, 110).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                setMargins(0, 40, 0, 0)
+                setMargins(0, 20, 0, 0)
             }
         })
         setContentView(root)
