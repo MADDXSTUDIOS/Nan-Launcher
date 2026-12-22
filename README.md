@@ -8,6 +8,9 @@ By Phoenix Software. A temporary two-button Android tablet launcher:
   the Home button always returns to the two buttons.
 - No lock/kiosk mode: easy to undo when she's home (Settings > Apps > Default apps > Home app).
 - Friendly message if an app isn't installed.
+- Big red **Turn off** button opens the system power menu (Android does not
+  let a normal app shut the tablet down directly). One-time setup: enable
+  "The Nan Launcher power button" in Settings > Accessibility.
 
 Packages: Sky Go `com.bskyb.skygo`, ITVX `air.ITVMobilePlayer`
 (declared in the manifest `<queries>` block for Android 11+ package visibility).
@@ -24,5 +27,6 @@ the default Home app.
 
 ## Status
 
-v0.1.0 scaffold (2026-12-22). Not yet compiled: no JDK/Android SDK on the
-build machine where it was written. First compile is the next step.
+v0.1.0 compiled successfully on GitHub Actions 2026-12-22 (debug APK
+artifact `nan-launcher-debug-apk`, ~814KB). Every push to main rebuilds it:
+Actions tab > latest run > Artifacts.
