@@ -1,0 +1,94 @@
+package uk.phoenixsoftware.nanlauncher
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextClock
+import android.widget.TextView
+
+/**
+ * The Nan Launcher by Phoenix Software.
+ * Two big buttons: Sky Go or ITVX. Press Home to come back here.
+ * Set as the tablet's default Home app; no lock, nothing to get lost in.
+ */
+class MainActivity : Activity() {
+
+    private data class Target(val label: String, val pkg: String, val colour: Int, val textColour: Int)
+
+    private val targets = listOf(
+        Target("Sky Go", "com.bskyb.skygo", Color.parseColor("#3B2E8F"), Color.WHITE),
+        Target("ITVX", "air.ITVMobilePlayer", Color.parseColor("#FFD400"), Color.BLACK),
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(48, 32, 48, 32)
+            setBackgroundColor(Color.parseColor("#F4F5F7"))
+        }
+
+        root.addView(TextClock(this).apply {
+            format24Hour = "HH:mm"
+            textSize = 44f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#15171C"))
+        })
+        root.addView(TextView(this).apply {
+            text = "Tap what you want to watch.\nPress Home to come back here."
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#3B4252"))
+            setPadding(0, 8, 0, 32)
+        })
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        for (t in targets) {
+            row.addView(Button(this).apply {
+                text = t.label
+                textSize = 40f
+                typeface = Typeface.DEFAULT_BOLD
+                isAllCaps = false
+                setTextColor(t.textColour)
+                setBackgroundColor(t.colour)
+                setOnClickListener { launch(t) }
+                layoutParams = LinearLayout.LayoutParams(0, 420, 1f).apply {
+                    setMargins(24, 0, 24, 0)
+                }
+            })
+        }
+        root.addView(row)
+        setContentView(root)
+    }
+
+    private fun launch(t: Target) {
+        val intent = packageManager.getLaunchIntentForPackage(t.pkg)
+        if (intent == null) {
+            AlertDialog.Builder(this)
+                .setTitle(t.label + " isn't on this tablet")
+                .setMessage("Ask Aaron to install it, then try again.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    // Back does nothing here: this is Home, there's nowhere to go back to.
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { /* stay put */ }
+}
