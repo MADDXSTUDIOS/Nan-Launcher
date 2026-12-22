@@ -41,13 +41,13 @@ class MainActivity : Activity() {
 
         root.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
-            textSize = 36f
+            textSize = 30f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#15171C"))
         })
         root.addView(TextView(this).apply {
             text = "Tap what you want to watch.\nPress Home to come back here."
-            textSize = 18f
+            textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#3B4252"))
             setPadding(0, 4, 0, 16)
@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         for (t in targets) {
             row.addView(Button(this).apply {
                 text = t.label
-                textSize = 34f
+                textSize = 30f
                 typeface = Typeface.DEFAULT_BOLD
                 isAllCaps = false
                 setTextColor(t.textColour)
@@ -78,15 +78,16 @@ class MainActivity : Activity() {
 
         root.addView(Button(this).apply {
             text = "\u23FB  Turn off"
-            textSize = 26f
+            textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#C62828"))
+            setPadding(24, 20, 24, 20)
             setOnClickListener { turnOff() }
-            layoutParams = LinearLayout.LayoutParams(480, 110).apply {
+            layoutParams = LinearLayout.LayoutParams(480, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                setMargins(0, 20, 0, 0)
+                setMargins(0, 16, 0, 0)
             }
         })
         setContentView(root)
