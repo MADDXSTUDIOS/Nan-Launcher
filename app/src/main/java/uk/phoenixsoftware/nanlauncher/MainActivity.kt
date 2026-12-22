@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
@@ -71,6 +72,20 @@ class MainActivity : Activity() {
             })
         }
         root.addView(row)
+
+        root.addView(Button(this).apply {
+            text = "\u23FB  Turn off"
+            textSize = 32f
+            typeface = Typeface.DEFAULT_BOLD
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#C62828"))
+            setOnClickListener { turnOff() }
+            layoutParams = LinearLayout.LayoutParams(560, 150).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setMargins(0, 40, 0, 0)
+            }
+        })
         setContentView(root)
     }
 
@@ -86,6 +101,19 @@ class MainActivity : Activity() {
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
+    }
+
+    private fun turnOff() {
+        if (!PowerService.showPowerMenu()) {
+            AlertDialog.Builder(this)
+                .setTitle("Turn off needs switching on")
+                .setMessage("Ask Aaron to switch on 'The Nan Launcher power button' in Accessibility settings, then this button will open the power menu.")
+                .setPositiveButton("Open settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+                .setNegativeButton("Not now", null)
+                .show()
+        }
     }
 
     // Back does nothing here: this is Home, there's nowhere to go back to.
