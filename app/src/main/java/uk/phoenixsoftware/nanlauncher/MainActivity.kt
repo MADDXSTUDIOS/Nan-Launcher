@@ -24,15 +24,15 @@ import java.util.Locale
 /**
  * The Nan Launcher by Phoenix Software.
  * Two big buttons: Sky Go or ITVX. Press Home to come back here.
- * Small Exit in the corner, behind a PIN (default 1234), for Aaron.
+ * Small Exit in the corner, behind a PIN (default 3535), for Aaron.
  */
 class MainActivity : Activity() {
 
     private data class Target(val label: String, val sub: String, val pkg: String, val colour: Int, val textColour: Int)
 
     private val targets = listOf(
-        Target("Sky Go", "Films, sport & Sky channels", "com.bskyb.skygo", Color.parseColor("#3B2E8F"), Color.WHITE),
-        Target("ITVX", "ITV programmes & live TV", "air.ITVMobilePlayer", Color.parseColor("#FFD400"), Color.BLACK),
+        Target("Sky Go", "", "com.bskyb.skygo", Color.parseColor("#3B2E8F"), Color.WHITE),
+        Target("ITVX", "", "air.ITVMobilePlayer", Color.parseColor("#FFD400"), Color.BLACK),
     )
 
     private fun rounded(colour: Int, radius: Float = 36f) = GradientDrawable().apply {
@@ -48,7 +48,7 @@ class MainActivity : Activity() {
         val frame = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#EAF0FA"), Color.parseColor("#F7F8FA"))
+                intArrayOf(Color.parseColor("#16213E"), Color.parseColor("#0B1226"))
             )
         }
         val root = LinearLayout(this).apply {
@@ -62,19 +62,19 @@ class MainActivity : Activity() {
             textSize = 34f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#15171C"))
+            setTextColor(Color.WHITE)
         })
         root.addView(TextView(this).apply {
             text = SimpleDateFormat("EEEE d MMMM", Locale.UK).format(Date())
             textSize = 16f
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#5A6478"))
+            setTextColor(Color.parseColor("#A9B6D3"))
         })
         root.addView(TextView(this).apply {
             text = "Tap what you want to watch.\nPress Home to come back here."
             textSize = 17f
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#3B4252"))
+            setTextColor(Color.parseColor("#D6DEEE"))
             setPadding(0, 10, 0, 18)
         })
 
@@ -87,7 +87,7 @@ class MainActivity : Activity() {
         }
         for (t in targets) {
             row.addView(Button(this).apply {
-                text = t.label + "\n" + t.sub
+                text = t.label
                 textSize = 30f
                 typeface = Typeface.DEFAULT_BOLD
                 isAllCaps = false
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
         root.addView(row)
 
         root.addView(Button(this).apply {
-            text = "\u23FB  Turn off"
+            text = "Turn off"
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             isAllCaps = false
@@ -125,8 +125,8 @@ class MainActivity : Activity() {
             text = "Exit"
             textSize = 13f
             isAllCaps = false
-            setTextColor(Color.parseColor("#8A93A6"))
-            background = rounded(Color.parseColor("#E3E8F2"), 20f)
+            setTextColor(Color.parseColor("#A9B6D3"))
+            background = rounded(Color.parseColor("#24304F"), 20f)
             setPadding(20, 8, 20, 8)
             setOnClickListener { askPin() }
             layoutParams = FrameLayout.LayoutParams(
@@ -139,7 +139,7 @@ class MainActivity : Activity() {
     }
 
     private fun prefs() = getSharedPreferences("nanlauncher", MODE_PRIVATE)
-    private fun pin() = prefs().getString("pin", "1234") ?: "1234"
+    private fun pin() = prefs().getString("pin", "3535") ?: "3535"
 
     private fun askPin() {
         val input = EditText(this).apply {
