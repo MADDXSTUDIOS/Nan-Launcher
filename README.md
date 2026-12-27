@@ -26,7 +26,7 @@ Before uninstalling a locked copy, use family menu > "Remove the lock for good".
 
 ## Build
 
-JDK 17 and Android SDK 35: `gradle :app:assembleRelease`. GitHub Actions builds every push; the APK is under the run's Artifacts.
+JDK 17 and Android SDK 35: `gradle :app:assembleRelease`. GitHub Actions builds every push; pushes to main also publish the APK under Releases.
 
 For updates that install over the top, add repo secrets `KEYSTORE_B64` and `KEYSTORE_PASSWORD` (key alias `nan`).
 
