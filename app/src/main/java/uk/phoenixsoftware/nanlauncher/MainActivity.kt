@@ -58,7 +58,8 @@ class MainActivity : Activity() {
     private var typed = ""
     private var wrongTries = 0
     private var pinBlockedUntil = 0L
-    private var relockOnFocus = false
+
+    private val relock = Runnable { if (showing) kiosk.apply(this) }
 
     private val tick = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) = refreshTime()
@@ -99,8 +100,10 @@ class MainActivity : Activity() {
         super.onResume()
         showing = true
         PowerService.instance?.hideHome()
-        // Leaving for Settings can bounce through here first; stay unlocked until that has happened.
-        if (SystemClock.elapsedRealtime() > outsideGrace) kiosk.apply(this)
+        // Taking the lock off can bounce through here on the way to Settings. Lock once that's over.
+        handler.removeCallbacks(relock)
+        val wait = unlockedUntil - SystemClock.elapsedRealtime()
+        if (wait <= 0) kiosk.apply(this) else handler.postDelayed(relock, wait)
         render()
     }
 
@@ -113,7 +116,6 @@ class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) return
         Ui.fullScreen(this)
-        if (relockOnFocus) { relockOnFocus = false; kiosk.apply(this) }
     }
 
     // Back never leaves: this is Home, there's nowhere to go back to.
@@ -432,22 +434,27 @@ class MainActivity : Activity() {
 
     /** Opens part of Android's settings. The lock comes back when this screen does. */
     private fun outside(intent: Intent) {
-        outsideGrace = SystemClock.elapsedRealtime() + 1500
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        whileUnlocked(3000) { app -> app.startActivity(intent) }
+    }
+
+    /**
+     * Android rebuilds this activity when the lock comes off, dropping anything it was
+     * about to do. So the job runs from the app itself, a moment later.
+     */
+    private fun whileUnlocked(ms: Long, job: (Context) -> Unit) {
+        val app = applicationContext
+        if (!kiosk.isOwner) { job(app); return }
+        unlockedUntil = SystemClock.elapsedRealtime() + ms
         kiosk.unlock(this)
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        // If Settings never opened, don't leave the tablet unlocked.
-        handler.postDelayed({ if (showing) kiosk.apply(this) }, 2500)
+        Handler(Looper.getMainLooper()).postDelayed({ job(app) }, 800)
     }
 
     private fun power() {
         val b = AlertDialog.Builder(this).setTitle("Shut down or restart").setNegativeButton("Cancel", null)
         if (kiosk.isOwner) b.setNeutralButton("Restart") { _, _ -> kiosk.restart() }
         if (PowerService.instance != null) b.setPositiveButton("Power menu") { _, _ ->
-            kiosk.unlock(this)
-            handler.postDelayed({
-                relockOnFocus = true
-                PowerService.instance?.powerMenu()
-            }, 500)
+            whileUnlocked(15_000) { PowerService.instance?.powerMenu() }
         }
         b.setMessage(
             if (PowerService.instance != null) "The power menu has Android's own shut down and restart buttons."
@@ -456,8 +463,8 @@ class MainActivity : Activity() {
     }
 
     private fun exit() {
-        if (kiosk.isOwner) { prefs.paused = true; kiosk.release(this) }
-        startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        if (kiosk.isOwner) prefs.paused = true
+        outside(Intent(Settings.ACTION_HOME_SETTINGS))
     }
 
     private fun removeLock() {
@@ -480,7 +487,7 @@ class MainActivity : Activity() {
         var showing = false
             private set
 
-        /** Outlives the activity, which Android may recreate when the lock comes off. */
-        private var outsideGrace = 0L
+        /** Kept here because it has to outlive the activity. */
+        private var unlockedUntil = 0L
     }
 }
