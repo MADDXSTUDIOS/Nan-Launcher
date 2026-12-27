@@ -99,7 +99,8 @@ class MainActivity : Activity() {
         super.onResume()
         showing = true
         PowerService.instance?.hideHome()
-        kiosk.apply(this)
+        // Leaving for Settings can bounce through here first; stay unlocked until that has happened.
+        if (SystemClock.elapsedRealtime() > outsideGrace) kiosk.apply(this)
         render()
     }
 
@@ -170,7 +171,7 @@ class MainActivity : Activity() {
     }
 
     private fun header() = ui.row().apply {
-        clock = ui.text("", 124, bold = true)
+        clock = ui.text("", 112, bold = true)
         day = ui.text("", 44, bold = true)
         date = ui.text("", 36, Ui.SOFT)
         addView(clock)
@@ -211,13 +212,14 @@ class MainActivity : Activity() {
         val now = Date()
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val part = when (hour) {
-            in 5..11 -> "morning"
-            in 12..17 -> "afternoon"
-            in 18..21 -> "evening"
-            else -> "night"
+            in 0..4 -> ", early hours"
+            in 5..11 -> " morning"
+            in 12..17 -> " afternoon"
+            in 18..21 -> " evening"
+            else -> " night"
         }
         clock?.text = SimpleDateFormat("HH:mm", Locale.UK).format(now)
-        day?.text = SimpleDateFormat("EEEE", Locale.UK).format(now) + " " + part
+        day?.text = SimpleDateFormat("EEEE", Locale.UK).format(now) + part
         date?.text = SimpleDateFormat("d MMMM", Locale.UK).format(now)
         hint?.text = if (wifi.online()) "Tap what you want to watch" else "No internet. Ask someone to check the Wi-Fi."
 
@@ -430,8 +432,11 @@ class MainActivity : Activity() {
 
     /** Opens part of Android's settings. The lock comes back when this screen does. */
     private fun outside(intent: Intent) {
+        outsideGrace = SystemClock.elapsedRealtime() + 1500
         kiosk.unlock(this)
-        startActivity(intent)
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // If Settings never opened, don't leave the tablet unlocked.
+        handler.postDelayed({ if (showing) kiosk.apply(this) }, 2500)
     }
 
     private fun power() {
@@ -474,5 +479,8 @@ class MainActivity : Activity() {
         /** True while the launcher is on screen, so the floating button stays off it. */
         var showing = false
             private set
+
+        /** Outlives the activity, which Android may recreate when the lock comes off. */
+        private var outsideGrace = 0L
     }
 }
