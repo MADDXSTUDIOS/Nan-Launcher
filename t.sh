@@ -28,7 +28,7 @@ tap 640 420; sleep 3; foc itvx; shot 14itvx; tap 108 400; sleep 2; foc back
 fam; tap 950 416; shot 15power; adb shell input keyevent BACK
 fam; tap 950 574; sleep 5; foc exit; shot 16exit
 adb shell input keyevent HOME; sleep 2; foc after_exit; shot 17afterexit
-adb shell am start -n $P/.MainActivity; sleep 2; foc stays_unlocked
+adb shell am start -n $P/.MainActivity; sleep 3; foc stays_unlocked
 adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593; shot 18pausedmenu; tap 950 574; sleep 3; foc locked_again
 adb logcat -d | grep -E "NanLauncher|FATAL" | tail; 
 adb shell reboot; adb wait-for-device; sleep 50; foc after_reboot; shot 19reboot

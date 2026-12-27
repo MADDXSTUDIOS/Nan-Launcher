@@ -109,6 +109,12 @@ class MainActivity : Activity() {
         render()
     }
 
+    /** Home was pressed while already here: drop back to the two buttons. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (screen != Screen.HOME) go(Screen.HOME)
+    }
+
     override fun onPause() {
         showing = false
         super.onPause()
@@ -459,7 +465,7 @@ class MainActivity : Activity() {
         // Android rebuilds this activity as the lock comes off, so onResume finishes the job.
         prefs.paused = true
         leaving = true
-        kiosk.release(this)
+        kiosk.release()
         handler.postDelayed({ if (leaving) { leaving = false; startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }, 1500)
     }
 
@@ -467,7 +473,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Remove the lock for good?")
             .setMessage("Do this before uninstalling. Locking it again will need the USB setup.")
-            .setPositiveButton("Remove") { _, _ -> kiosk.removeForGood(this); prefs.paused = false; render() }
+            .setPositiveButton("Remove") { _, _ -> kiosk.removeForGood(); prefs.paused = false; render() }
             .setNegativeButton("Cancel", null)
             .show()
     }
