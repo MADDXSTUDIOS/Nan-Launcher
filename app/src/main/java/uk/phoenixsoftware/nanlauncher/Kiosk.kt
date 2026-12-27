@@ -31,7 +31,7 @@ class Kiosk(private val c: Context) {
     fun apply(a: Activity) {
         if (!isOwner) return
         attempt("policies") {
-            if (prefs.paused) { release(a); return@attempt }
+            if (prefs.paused) { release(); return@attempt }
 
             val home = IntentFilter(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
@@ -42,7 +42,7 @@ class Kiosk(private val c: Context) {
             dpm.setKeyguardDisabled(admin, prefs.on(Prefs.SKIP_LOCK))
             popups(prefs.on(Prefs.POPUPS))
 
-            if (!prefs.on(Prefs.APPS)) { unlock(a); return@attempt }
+            if (!prefs.on(Prefs.APPS)) { unlock(); return@attempt }
             dpm.setLockTaskPackages(admin, arrayOf(c.packageName) + TvApp.all.map { it.pkg })
             if (Build.VERSION.SDK_INT >= 28) {
                 var f = DevicePolicyManager.LOCK_TASK_FEATURE_HOME
@@ -72,14 +72,18 @@ class Kiosk(private val c: Context) {
         }
     }
 
-    private fun unlock(a: Activity) {
-        if (isLocked) attempt("unlock") { a.stopLockTask() }
+    /**
+     * Allowing nothing ends the lock for every task at once. stopLockTask() only lets go of one,
+     * and the tablet can stay locked. Android closes and reopens the launcher as it happens.
+     */
+    private fun unlock() {
+        if (isLocked) attempt("unlock") { dpm.setLockTaskPackages(admin, emptyArray()) }
     }
 
     /** Undoes the everyday restrictions but stays device owner, so it can be locked again later. */
-    fun release(a: Activity) {
+    fun release() {
         if (!isOwner) return
-        unlock(a)
+        unlock()
         attempt("release") {
             dpm.clearPackagePersistentPreferredActivities(admin, c.packageName)
             dpm.setKeyguardDisabled(admin, false)
@@ -89,9 +93,9 @@ class Kiosk(private val c: Context) {
 
     /** Gives up device owner for good, so the app can be updated from scratch or uninstalled. */
     @Suppress("DEPRECATION")
-    fun removeForGood(a: Activity) {
+    fun removeForGood() {
         if (!isOwner) return
-        release(a)
+        release()
         attempt("remove") { dpm.clearDeviceOwnerApp(c.packageName) }
     }
 
