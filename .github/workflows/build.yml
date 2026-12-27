@@ -1,5 +1,6 @@
 name: Try it
 on: { push: { branches: [test-run] } }
+permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -17,6 +18,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, arch: x86_64, target: default, profile: Nexus 10, script: bash t.sh }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: shots }
+      - if: always()
+        run: |
+          cd shots && git init -q -b test-shots && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" test-shots

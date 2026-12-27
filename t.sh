@@ -6,6 +6,7 @@ foc(){ echo "== $1"; adb shell dumpsys window | grep -E "mCurrentFocus"; adb she
 adb shell wm size 1280x800; adb shell wm density 160; adb shell settings put global window_animation_scale 0
 adb install -r real.apk; adb install -r fake.apk
 adb logcat -c
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell cmd package set-home-activity $P/.MainActivity
 adb shell settings put secure enabled_accessibility_services $P/$P.PowerService; adb shell settings put secure accessibility_enabled 1
 adb shell am start -W -n $P/.MainActivity; sleep 4; shot 01home; foc home
@@ -26,6 +27,5 @@ tap 108 400; sleep 2; foc back_locked; shot 14home
 adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593; shot 15familylocked
 tap 950 230; sleep 3; foc fam_settings; shot 16tabletsettings; adb shell input keyevent HOME; sleep 2; foc relocked
 tap 1100 712; tap 950 550; sleep 3; adb shell dumpsys power | grep mWakefulness=; adb shell input keyevent WAKEUP; sleep 3; foc woke; shot 17woke
-adb shell am start -n $P/.WifiSignInActivity; 
 adb logcat -d | grep -E "NanLauncher|AndroidRuntime|FATAL" | tail -60
-exit 0
+python3 -c "import glob" ; exit 0
