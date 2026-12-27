@@ -39,6 +39,7 @@ class Ui(private val c: Context) {
         setTextSize(TypedValue.COMPLEX_UNIT_PX, size * scale)
         setTextColor(colour)
         includeFontPadding = false
+        layoutParams = LinearLayout.LayoutParams(WRAP, WRAP) // a column would stretch it, off centre
         typeface = c.resources.getFont26(bold)
     }
 
