@@ -20,18 +20,9 @@ tap 108 400; sleep 2; shot 08backhome; foc back
 fam(){ adb shell input keyevent HOME; sleep 2; adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593; sleep 1; }
 adb shell dpm set-device-owner $P/.AdminReceiver
 adb shell am start -n $P/.MainActivity; sleep 3; foc locked
-fam; tap 950 258; sleep 4; foc settings; shot 09settings; tap 300 390; sleep 3; foc sub; shot 10sub
-adb shell input keyevent HOME; sleep 3; foc relocked; adb shell am start -a android.settings.SETTINGS; sleep 1; foc blocked_again
-adb shell input swipe 640 2 640 600 300; shot 11shade
-fam; tap 580 628; shot 12toggle; tap 1190 64; shot 13stacked
-tap 640 420; sleep 3; foc itvx; shot 14itvx; tap 108 400; sleep 2; foc back
-fam; tap 950 416; shot 15power; adb shell input keyevent BACK
-fam; tap 950 574; sleep 5; foc exit; shot 16exit
-adb shell input keyevent HOME; sleep 2; foc after_exit; shot 17afterexit
-adb shell am start -n $P/.MainActivity; sleep 3; foc stays_unlocked
-adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593; shot 18pausedmenu; tap 950 574; sleep 3; foc locked_again
-adb logcat -d | grep -E "NanLauncher|FATAL" | tail; 
-adb shell reboot; adb wait-for-device; sleep 50; foc after_reboot; shot 19reboot
-fam; tap 950 652; sleep 1; shot 20remove; adb shell uiautomator dump /sdcard/u.xml; XY=$(adb shell cat /sdcard/u.xml | grep -oE 'text="(REMOVE|Remove)"[^>]*bounds="[^"]*"' | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $XY; tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3; foc removed; adb shell dpm list-owners; adb uninstall $P
-adb logcat -d | grep -E "NanLauncher|AndroidRuntime|FATAL" | tail -60
-python3 -c "import glob" ; exit 0
+btn(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; set -- $(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -i "text=\"$1\"" | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tail -4); echo "btn $*"; tap $((($1+$3)/2)) $((($2+$4)/2)); }
+fam; tap 950 416; sleep 1; btn "power menu"; sleep 3; foc powermenu; shot 09powermenu; adb shell input keyevent BACK; sleep 21; foc after_power
+fam; tap 950 652; sleep 2; shot 10remove; btn "remove"; sleep 4; foc removed; shot 11removed
+echo "== owners"; adb shell dpm list-owners; echo "== uninstall"; adb uninstall $P
+adb logcat -d | grep -E "NanLauncher|FATAL" | tail
+exit 0
