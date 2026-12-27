@@ -27,5 +27,13 @@ tap 108 400; sleep 2; foc back_locked; shot 14home
 adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593; shot 15familylocked
 tap 950 230; sleep 3; foc fam_settings; shot 16tabletsettings; adb shell input keyevent HOME; sleep 2; foc relocked
 tap 1100 712; tap 950 550; sleep 3; adb shell dumpsys power | grep mWakefulness=; adb shell input keyevent WAKEUP; sleep 3; foc woke; shot 17woke
+adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593
+tap 950 230; sleep 3; foc set_again; tap 300 390; sleep 3; foc settings_sub; shot 18sub; adb shell input keyevent HOME; sleep 4; foc relocked2
+adb shell input swipe 1192 76 1192 76 3500; sleep 1; tap 404 239; tap 640 239; tap 876 239; tap 404 357; tap 876 593
+tap 300 625; tap 1190 64; shot 19stacked
+adb shell settings put global captive_portal_https_url https://example.com/; adb shell settings put global captive_portal_http_url http://example.com/; adb shell settings put global captive_portal_fallback_url http://example.com/; adb shell settings put global captive_portal_other_fallback_urls http://example.com/
+adb shell svc data disable; adb shell svc wifi disable; sleep 4; shot 20nowifi; adb shell svc wifi enable; sleep 20
+adb shell dumpsys connectivity | grep -E "WIFI.*CAPTIVE|WIFI CONNECTED" | head -3 | cut -c1-300; shot 21portal; foc portal
+tap 640 650; adb exec-out screencap -p > shots/22page.png; foc page; sleep 8; foc after_page; shot 23after
 adb logcat -d | grep -E "NanLauncher|AndroidRuntime|FATAL" | tail -60
 python3 -c "import glob" ; exit 0
