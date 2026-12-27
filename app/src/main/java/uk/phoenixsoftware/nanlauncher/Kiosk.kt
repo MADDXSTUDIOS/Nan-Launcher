@@ -54,8 +54,25 @@ class Kiosk(private val c: Context) {
         }
     }
 
-    /** Steps out of the lock for one trip to Settings. MainActivity locks again when it comes back. */
-    fun unlock(a: Activity) {
+    /**
+     * Lets every app through for one trip to Settings, without leaving the lock.
+     * apply() tightens it again, and Android then closes anything not allowed.
+     */
+    fun loosen() {
+        if (!isOwner || !isLocked) return
+        attempt("loosen") {
+            val everything = c.packageManager.getInstalledPackages(0).map { it.packageName }
+            dpm.setLockTaskPackages(admin, everything.toTypedArray())
+            if (Build.VERSION.SDK_INT >= 28) dpm.setLockTaskFeatures(
+                admin,
+                DevicePolicyManager.LOCK_TASK_FEATURE_HOME or DevicePolicyManager.LOCK_TASK_FEATURE_OVERVIEW or
+                    DevicePolicyManager.LOCK_TASK_FEATURE_NOTIFICATIONS or DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO or
+                    DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS,
+            )
+        }
+    }
+
+    private fun unlock(a: Activity) {
         if (isLocked) attempt("unlock") { a.stopLockTask() }
     }
 

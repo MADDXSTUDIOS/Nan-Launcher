@@ -100,10 +100,12 @@ class MainActivity : Activity() {
         super.onResume()
         showing = true
         PowerService.instance?.hideHome()
-        // Taking the lock off can bounce through here on the way to Settings. Lock once that's over.
         handler.removeCallbacks(relock)
-        val wait = unlockedUntil - SystemClock.elapsedRealtime()
-        if (wait <= 0) kiosk.apply(this) else handler.postDelayed(relock, wait)
+        kiosk.apply(this)
+        if (prefs.paused && leaving) {
+            leaving = false
+            handler.postDelayed({ startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }, 500)
+        }
         render()
     }
 
@@ -432,29 +434,19 @@ class MainActivity : Activity() {
         )
     }
 
-    /** Opens part of Android's settings. The lock comes back when this screen does. */
+    /** Opens part of Android's settings. The lock tightens again when this screen comes back. */
     private fun outside(intent: Intent) {
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        whileUnlocked(3000) { app -> app.startActivity(intent) }
-    }
-
-    /**
-     * Android rebuilds this activity when the lock comes off, dropping anything it was
-     * about to do. So the job runs from the app itself, a moment later.
-     */
-    private fun whileUnlocked(ms: Long, job: (Context) -> Unit) {
-        val app = applicationContext
-        if (!kiosk.isOwner) { job(app); return }
-        unlockedUntil = SystemClock.elapsedRealtime() + ms
-        kiosk.unlock(this)
-        Handler(Looper.getMainLooper()).postDelayed({ job(app) }, 800)
+        kiosk.loosen()
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
     private fun power() {
         val b = AlertDialog.Builder(this).setTitle("Shut down or restart").setNegativeButton("Cancel", null)
         if (kiosk.isOwner) b.setNeutralButton("Restart") { _, _ -> kiosk.restart() }
         if (PowerService.instance != null) b.setPositiveButton("Power menu") { _, _ ->
-            whileUnlocked(15_000) { PowerService.instance?.powerMenu() }
+            kiosk.loosen()
+            handler.postDelayed({ PowerService.instance?.powerMenu() }, 300)
+            handler.postDelayed(relock, 20_000)
         }
         b.setMessage(
             if (PowerService.instance != null) "The power menu has Android's own shut down and restart buttons."
@@ -463,8 +455,12 @@ class MainActivity : Activity() {
     }
 
     private fun exit() {
-        if (kiosk.isOwner) prefs.paused = true
-        outside(Intent(Settings.ACTION_HOME_SETTINGS))
+        if (!kiosk.isOwner) { outside(Intent(Settings.ACTION_HOME_SETTINGS)); return }
+        // Android rebuilds this activity as the lock comes off, so onResume finishes the job.
+        prefs.paused = true
+        leaving = true
+        kiosk.release(this)
+        handler.postDelayed({ if (leaving) { leaving = false; startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }, 1500)
     }
 
     private fun removeLock() {
@@ -487,7 +483,7 @@ class MainActivity : Activity() {
         var showing = false
             private set
 
-        /** Kept here because it has to outlive the activity. */
-        private var unlockedUntil = 0L
+        /** On the way out through "Unlock tablet". Kept here because it has to outlive the activity. */
+        private var leaving = false
     }
 }
