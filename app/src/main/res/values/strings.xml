@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="power_service_description">Lets the big Turn off button on The Nan Launcher open the tablet power menu. It does not read the screen or collect anything.</string>
+    <string name="power_service_description">Shows the floating Home button over Sky Go and ITVX, and lets Turn off switch the screen off. It only notices which app is open. It does not read the screen or collect anything.</string>
 </resources>

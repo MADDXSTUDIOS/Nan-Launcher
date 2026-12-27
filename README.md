@@ -1,32 +1,33 @@
 # The Nan Launcher
 
-By Phoenix Software. A temporary two-button Android tablet launcher:
-**Sky Go** or **ITVX**, nothing else. Made for Aaron's nan in hospital.
+By Phoenix Software. A two-button Android tablet launcher: **Sky Go** or **ITVX**, nothing else.
 
-- Two huge buttons, clock, one instruction: "Tap what you want to watch. Press Home to come back here."
-- Registers as a Home app (CATEGORY_HOME): set it as the default Home app and
-  the Home button always returns to the two buttons.
-- No lock/kiosk mode: easy to undo when she's home (Settings > Apps > Default apps > Home app).
-- Friendly message if an app isn't installed.
-- Big red **Turn off** button opens the system power menu (Android does not
-  let a normal app shut the tablet down directly). One-time setup: enable
-  "The Nan Launcher power button" in Settings > Accessibility.
+- Two huge buttons, a big clock, the day and part of the day.
+- **Floating Home button** over Sky Go and ITVX, fullscreen video included.
+- **Turn off** asks first, then switches the screen off.
+- **Wi-Fi sign-in:** if the Wi-Fi wants a sign-in, the buttons give way to one "Sign in to Wi-Fi" button. The Wi-Fi's own page opens inside the launcher and closes once the internet works.
+- **Family menu:** hold the padlock for 3 seconds, then enter the PIN. You choose the PIN the first time.
 
-Packages: Sky Go `com.bskyb.skygo`, ITVX `air.ITVMobilePlayer`
-(declared in the manifest `<queries>` block for Android 11+ package visibility).
+## Setup
+
+1. Uninstall any older build (each build so far had a different signing key), then install this one.
+2. Sign in to Sky Go and ITVX.
+3. Hold the padlock, choose a PIN, then tap "Switch on the floating Home button" and turn on "The Nan Launcher buttons".
+4. Set The Nan Launcher as the Home app.
+
+### Locking it down (optional)
+
+Take every account off the tablet, then with USB debugging on:
+
+    adb shell dpm set-device-owner uk.phoenixsoftware.nanlauncher/.AdminReceiver
+
+Open the launcher, then add the accounts back (family menu > Tablet settings).
+Before uninstalling a locked copy, use family menu > "Remove the lock for good".
 
 ## Build
 
-Needs JDK 17 + Android SDK (compileSdk 35). Open in Android Studio, or:
+JDK 17 and Android SDK 35: `gradle :app:assembleRelease`. GitHub Actions builds every push; the APK is under the run's Artifacts.
 
-    gradle :app:assembleDebug
+For updates that install over the top, add repo secrets `KEYSTORE_B64` and `KEYSTORE_PASSWORD` (key alias `nan`).
 
-APK lands in `app/build/outputs/apk/debug/`. Install on the tablet, sign in to
-Sky Go and ITVX first, sort the hospital Wi-Fi, then set The Nan Launcher as
-the default Home app.
-
-## Status
-
-v0.1.0 compiled successfully on GitHub Actions 2026-12-22 (debug APK
-artifact `nan-launcher-debug-apk`, ~814KB). Every push to main rebuilds it:
-Actions tab > latest run > Artifacts.
+The font is Atkinson Hyperlegible, SIL Open Font License (see `licenses/`).

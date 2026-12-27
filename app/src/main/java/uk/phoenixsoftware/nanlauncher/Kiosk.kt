@@ -1,0 +1,97 @@
+package uk.phoenixsoftware.nanlauncher
+
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.admin.DeviceAdminReceiver
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.UserManager
+import android.util.Log
+
+class AdminReceiver : DeviceAdminReceiver()
+
+/**
+ * The real lock-down. Only does anything once this app is the device owner:
+ *   adb shell dpm set-device-owner uk.phoenixsoftware.nanlauncher/.AdminReceiver
+ * Until then the launcher works as an ordinary Home app.
+ */
+class Kiosk(private val c: Context) {
+    private val dpm = c.getSystemService(DevicePolicyManager::class.java)
+    private val am = c.getSystemService(ActivityManager::class.java)
+    private val admin = ComponentName(c, AdminReceiver::class.java)
+    private val prefs = Prefs(c)
+
+    val isOwner: Boolean get() = dpm.isDeviceOwnerApp(c.packageName)
+    private val isLocked: Boolean get() = am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
+
+    fun apply(a: Activity) {
+        if (!isOwner) return
+        attempt("policies") {
+            if (prefs.paused) { release(a); return@attempt }
+
+            val home = IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            dpm.clearPackagePersistentPreferredActivities(admin, c.packageName)
+            dpm.addPersistentPreferredActivity(admin, home, ComponentName(c, MainActivity::class.java))
+            dpm.setKeyguardDisabled(admin, prefs.on(Prefs.SKIP_LOCK))
+            popups(prefs.on(Prefs.POPUPS))
+
+            if (!prefs.on(Prefs.APPS)) { unlock(a); return@attempt }
+            dpm.setLockTaskPackages(admin, arrayOf(c.packageName) + TvApp.all.map { it.pkg })
+            if (Build.VERSION.SDK_INT >= 28) {
+                var f = DevicePolicyManager.LOCK_TASK_FEATURE_HOME
+                if (!prefs.on(Prefs.NOTIFICATIONS)) f = f or DevicePolicyManager.LOCK_TASK_FEATURE_NOTIFICATIONS
+                if (!prefs.on(Prefs.RECENTS)) f = f or DevicePolicyManager.LOCK_TASK_FEATURE_OVERVIEW
+                dpm.setLockTaskFeatures(admin, f)
+            }
+            if (!isLocked) a.startLockTask()
+        }
+    }
+
+    /** Steps out of the lock for one trip to Settings. MainActivity locks again when it comes back. */
+    fun unlock(a: Activity) {
+        if (isLocked) attempt("unlock") { a.stopLockTask() }
+    }
+
+    /** Undoes the everyday restrictions but stays device owner, so it can be locked again later. */
+    fun release(a: Activity) {
+        if (!isOwner) return
+        unlock(a)
+        attempt("release") {
+            dpm.clearPackagePersistentPreferredActivities(admin, c.packageName)
+            dpm.setKeyguardDisabled(admin, false)
+            popups(false)
+        }
+    }
+
+    /** Gives up device owner for good, so the app can be updated from scratch or uninstalled. */
+    @Suppress("DEPRECATION")
+    fun removeForGood(a: Activity) {
+        if (!isOwner) return
+        release(a)
+        attempt("remove") { dpm.clearDeviceOwnerApp(c.packageName) }
+    }
+
+    fun screenOff(): Boolean = isOwner && attempt("screen off") { dpm.lockNow() }
+
+    fun restart(): Boolean = isOwner && attempt("restart") { dpm.reboot(admin) }
+
+    private fun popups(block: Boolean) {
+        val names = mutableListOf(UserManager.DISALLOW_CREATE_WINDOWS)
+        if (Build.VERSION.SDK_INT >= 28) names += UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS
+        for (n in names) if (block) dpm.addUserRestriction(admin, n) else dpm.clearUserRestriction(admin, n)
+    }
+
+    private fun attempt(what: String, f: () -> Unit): Boolean = try {
+        f(); true
+    } catch (e: Exception) {
+        Log.w("NanLauncher", "Lock: $what failed", e)
+        false
+    }
+}
